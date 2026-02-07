@@ -1,0 +1,27 @@
+Report: Mathematical Justification for Orthogonalized Residuals in Double Machine Learning (DML) 
+
+1. The Problem: Regularization Bias and Confounding In modern causal inference, we often use flexible Machine Learning (ML) models (like XGBoost or Neural Networks) to account for high-dimensional confounders (\(X\)). However, standard ML models are designed for prediction, not estimation. When we use an ML model to estimate a nuisance parameter (e.g., \(E[Y|X,W]\)), the model introduces regularization bias or overfitting. If we simply "plug in" these biased estimates into a standard causal estimator, the bias leaks into our Treatment Effect estimate, leading to a failure of the Central Limit Theorem (the estimator doesn't converge at the expected \(1/\sqrt{n}\) rate).
+
+2. The Solution: Neyman Orthogonality The core innovation of DML is the use of Neyman Orthogonal scores. A moment condition \(\psi (W,Y,X;\theta ,\eta )\) is "orthogonal" if the derivative of the moment with respect to the nuisance parameters (\(\eta \)) is zero at the true values. By using orthogonalized residuals, we ensure that the estimate of the CATE (\(\theta \)) is locally robust to errors in the nuisance models. Even if our models for \(E[Y|X]\) and \(E[W|X]\) are slightly off, the error in \(\theta \) is only a second-order product of those errors.
+
+3. The Residualization Process (Robinson’s Transformation) 
+Consider the Partially Linear Model:
+1.(Y=\theta (X)W+g(X)+U,\quad E[U|W,X]=0\)
+2.(W=m(X)+V,\quad E[V|X]=0\)
+Where \(g(X)\) and \(m(X)\) are complex, non-linear functions. 
+
+Step A: Outcome ResidualizationWe estimate \(E[Y|X]\). Note that \(E[Y|X]=\theta (X)E[W|X]+g(X)\).The outcome residual is:
+           (\~{Y}=Y-E[Y|X]=\theta (X)(W-E[W|X])+U\)
+
+Step B: Treatment ResidualizationWe estimate \(E[W|X]=m(X)\).
+The treatment residual is:
+                         (\~{W}=W-E[W|X]=V\)
+
+Step C: The Orthogonal Equation
+By substituting the residuals into the equation, we get:   
+                         (\~{Y}=\theta (X)\~{W}+U\)
+Because \(\~{W}\) (the "random" part of the treatment) is now uncorrelated with the errors in \(g(X)\), we can estimate \(\theta (X)\) using a simple regression of \(\~{Y}\) on \(\~{W}\).
+
+4. Why This Works: "De-biasing" The residualization effectively subtracts out the influence of \(X\) from both the treatment and the outcome. \(\~{W}\) represents the variation in treatment that is not predicted by the confounders (as-if random assignment).\(\~{Y}\) represents the variation in outcome that is not predicted by the confounders.Correlation between these two residuals can only be attributed to the causal effect of \(W\) on \(Y\), not the "backdoor" paths through \(X\).
+
+5. Summary of Advantages Rate of Convergence: Allows the final estimator to achieve \(\sqrt{n}\) consistency even when nuisance models converge slower (at \(n^{-1/4}\) rate).Protection Against Overfitting: Combined with cross-fitting, it ensures that the model doesn't "mistake" noise for a causal relationship.Model Agnostic: It allows any high-performance regressor (MLP, XGBoost) to be used for the complex \(g(X)\) and \(m(X)\) functions while maintaining a theoretically sound causal estimate. 
